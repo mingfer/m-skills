@@ -28,13 +28,14 @@ Use `TaskCreate` / `TaskUpdate` to show progress during analysis:
 ```
 Entry → TaskCreate("m-req: 需求分析 - <feature>", status: "in_progress")
   → 显示进度：m-req 进行中
+首次描述后 → Worktree Setup（检测已有 worktree 或创建新的）
 Layer 1 完成 → TaskUpdate(id, activeForm: "分析用户角色与目标...")
 Layer 2 完成 → TaskUpdate(id, activeForm: "梳理业务流程...")
 Layer 3 完成 → TaskUpdate(id, activeForm: "挖掘异常场景...")
 Layer 4 完成 → TaskUpdate(id, activeForm: "确认非功能需求...")
 Layer 5 完成 → TaskUpdate(id, activeForm: "合成验收标准...")
 Sub-agent review → TaskUpdate(id, activeForm: "架构一致性审查...")
-Sign-Off 完成 → TaskUpdate(id, status: "completed")
+Sign-Off 完成 → commit → 保留 worktree → TaskUpdate(id, status: "completed")
 ```
 
 用户可以在 Claude Code UI 中看到分析进度。
@@ -160,6 +161,30 @@ When reading files under `docs/requirements/`:
 
 Proceed step-by-step. Ask only ONE question or explore ONE branch at a time.
 Only move to the next layer after the user confirms the current branch is fully resolved.
+
+### Worktree Setup (MANDATORY before Layer 0)
+
+After receiving the user's first description of the business problem, ensure an isolated
+git worktree exists for this pipeline session.
+
+**Step 1 — Detect existing worktree**:
+```bash
+git worktree list
+```
+- If the current directory is already a worktree (not the main working tree) →
+  "检测到已在 worktree 中，继续使用现有 worktree。" → skip to Layer 0.
+- If the current directory is the main working tree → proceed to Step 2.
+
+**Step 2 — Create worktree** (only if not already in one):
+```
+EnterWorktree(name: "pipeline-<feature-slug>")
+```
+
+- All analysis work (Layer 0-5, Exit Gate) will be conducted within this worktree
+- The requirement document will be committed from within the worktree
+- **The worktree persists across the entire pipeline** — do NOT merge or remove it here
+
+**Do this BEFORE proceeding to Layer 0.**
 
 ### Layer 0: Context Loading (MANDATORY before any analysis)
 
@@ -380,20 +405,24 @@ After requirements document is written and confirmed:
    git commit -m "req(<feature>): 添加 <feature> 需求分析"
    ```
 
-2. AskUserQuestion:
+3. **Keep Worktree**:
+   - ExitWorktree(action: "keep") — 保留 worktree，**变更不合并到主干**。
+     管线继续：m-design → m-test → m-plan → m-execute，最终由 **m-execute** 统一合并。
+
+4. AskUserQuestion:
 
 ```
 AskUserQuestion(
-  question: "需求分析完成，文档已保存。\n\nN 个 AC | N 个异常场景 | N 个约束\n\n下一步：",
+  question: "需求分析完成（worktree 中，尚未合并到主干）。\n\nN 个 AC | N 个异常场景 | N 个约束\n\n下一步：",
   options: [
-    { label: "→ m-design", description: "继续：需求 → 设计 → 测试 → 计划 → 执行" },
-    { label: "稍后再说", description: "文档已保存。随时用 'm-design' 继续。" }
+    { label: "→ m-design", description: "继续管线：需求 → 设计 → 测试 → 计划 → 执行" },
+    { label: "稍后再说", description: "文档已保存。worktree 中的变更将在 m-execute 时合并。" }
   ]
 )
 ```
 
-- If yes → invoke `m-design` skill
-- If no → reply: "需求文档已锁定。如需继续设计，使用 'm-design' 触发。"
+- If "→ m-design" → invoke `m-design` skill
+- If "稍后再说" → reply: "需求文档已锁定。worktree 已保留，变更将在 m-execute 时合并。如需继续设计，使用 'm-design' 触发。"
 
 ---
 
@@ -407,8 +436,13 @@ Save analysis results to `docs/requirements/` following these rules:
    - Fill every section. Do not skip sections or leave them as `...`.
    - Record confirmation metadata (name + date) in the document frontmatter.
    - In 设计参考, copy verbatim from the conversation's Parking Lot.
-3. Update `docs/requirements/index.md` by appending the new requirement title and
-   file link to the index.
+3. Update `docs/requirements/index.md` by appending the new requirement to the index table:
+
+   | 功能 | 状态 | 更新日期 | 作者 |
+   |------|------|---------|------|
+   | [<功能名>](<file>.md) | <状态> | YYYY-MM-DD | <作者名> |
+
+   - **作者**: 从文档 frontmatter 的 `author` 字段获取
 
 ---
 
@@ -448,6 +482,14 @@ When this skill activates, begin with:
 ---
 
 ## Changelog
+
+### v1.6.0 (2026-08-05)
+- [NEW] Handoff: commit 后触发 m-code-reviewer 审查代码
+- [NEW] Handoff: 完成后自动合并到主干、清理 worktree、删除分支
+
+### v1.5.0 (2026-08-05)
+- [NEW] Worktree Setup：首次描述后使用 `EnterWorktree` 工具创建隔离 git worktree
+- [CHG] 需求分析流程（Layer 0-5）均在 worktree 中进行
 
 ### v1.4.0 (2026-05-14)
 - [NEW] Progress Tracking：每个 Layer 完成时更新 Task 状态，用户可在 UI 看到进度
