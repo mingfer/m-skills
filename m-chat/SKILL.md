@@ -30,9 +30,10 @@ Use `TaskCreate` / `TaskUpdate` to show progress:
 
 ```
 Entry → TaskCreate("m-chat: 探索分析 - <topic>", status: "in_progress")
+Entry Gate 完成 → EnterWorktree（创建 worktree 并进入）
 Phase 1 完成 → TaskUpdate(id, activeForm: "探索问题空间...")
 Phase 2 完成 → TaskUpdate(id, activeForm: "整理探索报告...")
-完成 → TaskUpdate(id, status: "completed")
+Commit 完成 → 保留 worktree → TaskUpdate(id, status: "completed")
 ```
 
 ---
@@ -44,7 +45,21 @@ Phase 2 完成 → TaskUpdate(id, activeForm: "整理探索报告...")
      reply: "发现已有需求或设计文档，建议直接用 m-req / m-design 继续。"
    - If the topic is about task planning → reply: "这是任务规划范畴，建议用 m-plan。"
 2. **Understand the topic**: Ask a single focused question to clarify the exploration goal.
-3. Proceed to Phase 1.
+   This is the user's "first description" that defines the scope of the exploration.
+3. **Create worktree with EnterWorktree**: After receiving the user's first description and
+   clarifying the exploration goal, create an isolated git worktree for this exploration session:
+
+   Use the `EnterWorktree` tool with a descriptive name:
+   ```
+   EnterWorktree(name: "m-chat-<topic-slug>")
+   ```
+
+   - `EnterWorktree` creates a new git worktree and switches the current session into it
+   - All exploration work (Phase 1, Phase 2) will be conducted within this isolated worktree
+   - The exploration report will be committed from within the worktree
+
+   **Do this BEFORE proceeding to Phase 1.**
+4. Proceed to Phase 1 in the worktree.
 
 ---
 
@@ -166,9 +181,9 @@ docs/explorations/
 
 ## 探索记录
 
-| 日期 | 主题 | 方法 | 状态 | 下一步 |
-|------|------|------|------|--------|
-| YYYY-MM-DD | <主题> | ORID/Five Whys/苏格拉底/维度探索 | 探索中 / 已有结论 | m-req / m-design / 待定 |
+| 日期 | 主题 | 方法 | 状态 | 下一步 | 作者 |
+|------|------|------|------|--------|------|
+| YYYY-MM-DD | <主题> | ORID/Five Whys/苏格拉底/维度探索 | 探索中 / 已有结论 | m-req / m-design / 待定 | <作者名> |
 ```
 
 ### 报告模板（`YYYY-MM-DD-abstract.md`）
@@ -262,14 +277,20 @@ git add docs/explorations/YYYY-MM-DD-abstract.md
 git commit -m "chat(<slug>): <主题>探索报告"
 ```
 
+**Keep Worktree**:
+1. ExitWorktree(action: "keep") — 保留 worktree，**变更不合并到主干**。
+   管线中的后续技能（m-req → m-design → m-test → m-plan → m-execute）将继续在同一
+   worktree 中累积变更，最终由 **m-execute** 统一合并到主干。
+
+**Handoff**:
 ```
 AskUserQuestion(
-  question: "探索报告已生成。\n\n摘要：N 个方案选项 | N 个关键决策 | N 个开放问题\n\n下一步：",
+  question: "探索报告已生成（worktree 中，尚未合并到主干）。\n\n摘要：N 个方案选项 | N 个关键决策 | N 个开放问题\n\n下一步：",
   options: [
-    { label: "→ m-req", description: "将探索结论转化为正式需求文档" },
-    { label: "→ m-design", description: "深入某个方案的技术设计" },
+    { label: "→ m-req", description: "继续管线，将探索结论转化为正式需求文档" },
+    { label: "→ m-design", description: "继续管线，深入某个方案的技术设计" },
     { label: "继续探索", description: "继续深挖某个方向" },
-    { label: "结束", description: "报告已提交，docs/explorations/ 目录查看" }
+    { label: "结束", description: "报告已保存。worktree 中的变更将在 m-execute 时合并。" }
   ]
 )
 ```
@@ -300,6 +321,14 @@ AskUserQuestion(
 ---
 
 ## Changelog
+
+### v1.3.0 (2026-08-05)
+- [NEW] commit 后触发 m-code-reviewer 审查代码
+- [NEW] 完成后自动合并到主干、清理 worktree、删除分支
+
+### v1.2.0 (2026-08-05)
+- [NEW] Entry Gate 新增 EnterWorktree 自动创建：接收用户首次描述后，使用 `EnterWorktree` 工具创建隔离 git worktree
+- [CHG] 探索流程（Phase 1, Phase 2）均在 worktree 中进行
 
 ### v1.1.0 (2026-05-27)
 - [NEW] 引入四种探索方法：ORID / Five Whys / 苏格拉底提问 / 维度探索

@@ -21,7 +21,8 @@ Phase 3 完成 → TaskUpdate(id, activeForm: "分发实现任务...")
 Phase 4 完成 → TaskUpdate(id, activeForm: "等待实现完成...")
 Phase 5 完成 → TaskUpdate(id, activeForm: "执行评审循环...")
 Phase 6 完成 → TaskUpdate(id, activeForm: "提交 git...")
-Phase 7 完成 → TaskUpdate(id, status: "completed")
+Phase 7 完成 → TaskUpdate(id, activeForm: "合并到主干并清理 worktree...")
+Exit Gate 完成 → TaskUpdate(id, status: "completed")
 ```
 
 用户可以在 Claude Code UI 中看到执行进度。
@@ -42,13 +43,25 @@ TaskList is the single source of truth for in-session progress.
 
 ## Entry Gate
 
-1. Verify `docs/plans/index.md` exists and has at least one feature plan.
-2. If no plan exists → reply: "未找到执行计划。请先用 m-plan 生成计划。"
-3. If plan exists but not user-confirmed → reply: "计划尚未确认。请先审阅并确认计划后再次执行。"
-4. **Recovery check**: Run `TaskList` to see existing tasks for this feature.
+1. **Worktree Detection**:
+   ```bash
+   git worktree list
+   ```
+   - If NOT in a worktree → reply: "未检测到 worktree。m-execute 是管线终结点，请从 m-chat 或 m-req 启动管线创建 worktree。"
+   - If in a worktree → **record worktree info for later merge**:
+     ```bash
+     WORKTREE_BRANCH=$(git branch --show-current)
+     WORKTREE_PATH=$(git worktree list | grep "$WORKTREE_BRANCH" | awk '{print $1}')
+     ```
+     Proceed.
+
+2. Verify `docs/plans/index.md` exists and has at least one feature plan.
+3. If no plan exists → reply: "未找到执行计划。请先用 m-plan 生成计划。"
+4. If plan exists but not user-confirmed → reply: "计划尚未确认。请先审阅并确认计划后再次执行。"
+5. **Recovery check**: Run `TaskList` to see existing tasks for this feature.
    - If tasks exist → report: "检测到已有任务。从 T-003 继续（T-001, T-002 已完成）。"
    - If no tasks → proceed to Phase 1.
-5. Proceed.
+6. Proceed.
 
 ---
 
@@ -425,6 +438,22 @@ git add docs/plans/index.md
 git commit -m "[EXEC DONE] execute(<feature>): T-001~T-00N — DONE:N FAILED:N BLOCKED:N"
 ```
 
+**Code Review** (管线终结点 — 审查所有累积代码变更):
+- Before merging, invoke `m-code-reviewer` skill to review all accumulated code changes.
+- If review passes → proceed to merge.
+- If review finds issues → fix them, then re-review. **Do not merge until review passes.**
+
+**Merge & Cleanup** (管线终结点 — 所有累积变更在此合并到主干):
+
+1. ExitWorktree(action: "keep") — 退出 worktree，回到主工作目录
+2. Merge the worktree branch into the current branch:
+   ```bash
+   git merge $WORKTREE_BRANCH -m "Merge $WORKTREE_BRANCH: <feature> 完整实现"
+   git worktree remove $WORKTREE_PATH
+   git branch -d $WORKTREE_BRANCH
+   ```
+   (WORKTREE_BRANCH 和 WORKTREE_PATH 在 Entry Gate 已记录)
+
 **Mark skill task as completed**:
 ```
 TaskUpdate("m-execute: 执行调度 - <feature>", status: "completed")
@@ -432,17 +461,20 @@ TaskUpdate("m-execute: 执行调度 - <feature>", status: "completed")
 
 ### Handoff
 
-After Exit Gate passed, AskUserQuestion:
+After Exit Gate passed (all changes merged to main branch, worktree cleaned up), AskUserQuestion:
 
 ```
 AskUserQuestion(
-  question: "执行完成。\n\n摘要：T-001~T-00N 完成 | N 个设计评审通过 | N 个质量评审通过\n\n下一步：",
+  question: "执行完成，所有变更已合并到主干，worktree 已清理。\n\n摘要：T-001~T-00N 完成 | N 个设计评审通过 | N 个质量评审通过\n\n下一步：",
   options: [
-    { label: "→ 新功能执行", description: "指定新功能名，继续用 m-execute 执行" },
-    { label: "结束", description: "执行日志已保存到 docs/plans/features/<feature>/。" }
+    { label: "→ 新功能", description: "开始新功能开发管线" },
+    { label: "结束", description: "管线完成。" }
   ]
 )
 ```
+
+- If "→ 新功能" → ask for feature name, invoke `m-chat` or `m-req`
+- If "结束" → done
 
 ---
 
@@ -472,6 +504,9 @@ AskUserQuestion(
 ---
 
 ## Changelog
+
+### v1.4.0 (2026-08-05)
+- [NEW] Handoff 新增"→ 合并到主干"选项：桥接到 finishing-a-development-branch 处理合并/PR/清理 worktree
 
 ### v1.3.0 (2026-05-14)
 - [NEW] Progress Tracking：每个 Phase 完成时更新 Task 状态，用户可在 UI 看到执行进度

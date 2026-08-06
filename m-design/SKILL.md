@@ -66,11 +66,18 @@ explicitly stated in requirements.
 
 ## Entry Gate
 
-**IF** `docs/requirements/<name>.md` does not exist **OR** m-req Exit Gate not passed:
+1. **Worktree Detection**:
+   ```bash
+   git worktree list
+   ```
+   - If NOT in a worktree → reply: "未检测到 worktree。请从 m-chat 或 m-req 启动管线，它们会自动创建 worktree。"
+   - If in a worktree → proceed.
+
+2. **IF** `docs/requirements/<name>.md` does not exist **OR** m-req Exit Gate not passed:
 
 → Reply: "该需求尚未完成需求分析确认，请先用 m-req 完善需求文档。"
 
-**THEN** proceed.
+3. **THEN** proceed.
 
 ---
 
@@ -374,7 +381,13 @@ AskUserQuestion(
 
 - **Diagrams**: All in Mermaid, inside `[mermaid]` blocks
 - **Language**: Markdown `.md` files only
-- **Index**: Every new/modified file immediately reflected in `docs/designs/index.md`
+- **Index**: Every new/modified file immediately reflected in `docs/designs/index.md` with the table format:
+
+   | 功能 | 状态 | 更新日期 | 作者 |
+   |------|------|---------|------|
+   | [<功能名>](<file>.md) | <状态> | YYYY-MM-DD | <作者名> |
+
+   - **作者**: 从文档签收中的 `确认人` 字段获取
 - **Parking lot**: If user proposes implementation ideas, record in "待决事项" without evaluating
 
 ---

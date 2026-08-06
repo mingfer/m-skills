@@ -53,11 +53,18 @@ Exit Gate 完成 → TaskUpdate(id, status: "completed")
 
 ## Entry Gate
 
-1. Verify `docs/designs/<feature>.md` exists and has passed m-design Exit Gate.
-2. Verify `docs/requirements/<feature>.md` exists and has passed m-req Exit Gate.
-3. If design doc missing → reply: "缺少设计文档。请先完成 m-design。"
-4. If requirement doc missing → reply: "缺少需求文档。请先完成 m-req。"
-5. Proceed.
+1. **Worktree Detection**:
+   ```bash
+   git worktree list
+   ```
+   - If NOT in a worktree → reply: "未检测到 worktree。请从 m-chat 或 m-req 启动管线，它们会自动创建 worktree。"
+   - If in a worktree → proceed.
+
+2. Verify `docs/designs/<feature>.md` exists and has passed m-design Exit Gate.
+3. Verify `docs/requirements/<feature>.md` exists and has passed m-req Exit Gate.
+4. If design doc missing → reply: "缺少设计文档。请先完成 m-design。"
+5. If requirement doc missing → reply: "缺少需求文档。请先完成 m-req。"
+6. Proceed.
 
 ---
 
@@ -65,7 +72,7 @@ Exit Gate 完成 → TaskUpdate(id, status: "completed")
 
 ```
 docs/tests/
-├── index.md                          # 测试索引总览
+├── index.md                          # 测试索引总览（含作者列）
 └── features/
     └── <feature>/
         ├── index.md                  # 该功能的测试总览
@@ -76,6 +83,22 @@ docs/tests/
         │   └── e2e.md                # 端到端测试用例
         └── execution-log.md          # 执行记录（m-execute 写入）
 ```
+
+### `docs/tests/index.md`（索引）
+
+```markdown
+# 测试文档索引
+
+> 更新时间: YYYY-MM-DD
+
+## 功能测试
+
+| 功能 | 测试用例数 | 回归向量 | 状态 | 作者 |
+|------|-----------|---------|------|------|
+| [<功能名>](features/<feature>/index.md) | <N> | <N> | <状态> | <作者名> |
+```
+
+- **作者**: 从测试计划签收中的确认人获取
 
 ---
 

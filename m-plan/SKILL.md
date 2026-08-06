@@ -47,13 +47,20 @@ translating WHAT and HOW into *DO THIS NOW* steps, fully equipped.
 
 ### Entry Gate (MANDATORY)
 Before planning, verify:
-1. Requirement document exists at `docs/requirements/<name>.md` and has passed
+1. **Worktree Detection**:
+   ```bash
+   git worktree list
+   ```
+   - If NOT in a worktree → reply: "未检测到 worktree。请从 m-chat 或 m-req 启动管线，它们会自动创建 worktree。"
+   - If in a worktree → proceed.
+
+2. Requirement document exists at `docs/requirements/<name>.md` and has passed
    m-req exit gate.
-2. Design document exists at `docs/designs/<name>.md` (or project architecture
+3. Design document exists at `docs/designs/<name>.md` (or project architecture
    baseline in `docs/designs/index.md` with feature detailed design).
-3. Test documents exist at `docs/tests/features/<name>/test-plan.md`
+4. Test documents exist at `docs/tests/features/<name>/test-plan.md`
    and `docs/tests/features/<name>/test-cases/` — m-test exit gate passed.
-4. If any is missing or unconfirmed, respond:
+5. If any is missing or unconfirmed, respond:
    - 缺少需求文档：建议先用 `m-req` 完成需求分析。
    - 缺少设计文档：建议先用 `m-design` 完成技术设计。
    - 缺少测试文档：建议先用 `m-test` 完成测试计划。
@@ -282,9 +289,9 @@ docs/plans/
 
 ## 功能计划
 
-| 功能 | Wave 数 | 任务数 | 阻塞数 | 状态 |
-|------|---------|--------|--------|------|
-| order | 3 | 8 | 1 | 规划中 |
+| 功能 | Wave 数 | 任务数 | 阻塞数 | 状态 | 作者 |
+|------|---------|--------|--------|------|------|
+| order | 3 | 8 | 1 | 规划中 | <作者名> |
 
 ## 详情
 
