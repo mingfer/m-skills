@@ -440,8 +440,11 @@ git commit -m "[EXEC DONE] execute(<feature>): T-001~T-00N — DONE:N FAILED:N B
 
 **Code Review** (管线终结点 — 审查所有累积代码变更):
 - Before merging, invoke `m-code-reviewer` skill to review all accumulated code changes.
-- If review passes → proceed to merge.
-- If review finds issues → fix them, then re-review. **Do not merge until review passes.**
+- After review, use AskUserQuestion to ask whether to fix issues:
+  - 有 ❌ 关键问题或 ⚠️ 警告 → "审查发现 N 个问题，是否修复后再合并？" 选项：→ 修复所有 / → 仅修复关键 / → 跳过修复
+  - 无问题 → "审查通过，是否合并到主干？" 选项：→ 合并 / → 取消
+- If user chooses to fix → execute fixes → re-review → ask again
+- If review passes (no issues or user skips) → proceed to merge.
 
 **Merge & Cleanup** (管线终结点 — 所有累积变更在此合并到主干):
 

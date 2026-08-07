@@ -398,7 +398,14 @@ If ANY condition is not met, return to the appropriate layer and continue probin
 
 After requirements document is written and confirmed:
 
-1. **Commit to git**:
+1. **Code Review**:
+   - Invoke `m-code-reviewer` skill to review the requirement document changes.
+   - After review, use AskUserQuestion:
+     - 有问题 → "审查发现 N 个问题，是否修复后再提交？" 选项：→ 修复所有 / → 跳过修复
+     - 无问题 → 直接进入下一步
+   - If user chooses to fix → execute fixes → re-review → ask again
+
+2. **Commit to git**:
    ```
    git add docs/requirements/<name>.md
    git add docs/requirements/index.md

@@ -85,8 +85,11 @@ Entry → TaskCreate("m-fix: 快速修复 - <topic>", status: "in_progress")
 
 Before committing, invoke `m-code-reviewer` skill to review the changes.
 
-- If review passes → proceed to Step 4
-- If review finds issues → fix them, re-review. **Do not commit until review passes.**
+- After review, use AskUserQuestion to ask whether to fix issues:
+  - 有 ❌ 关键问题或 ⚠️ 警告 → "审查发现 N 个问题，是否修复后再提交？" 选项：→ 修复所有 / → 仅修复关键 / → 跳过修复
+  - 无问题 → "审查通过，是否提交？" 选项：→ 提交 / → 取消
+- If user chooses to fix → execute fixes → re-review → ask again
+- If review passes (no issues or user skips) → proceed to Step 4
 
 ### Step 4: Commit & Cleanup (m-fix is its own conclusion point)
 

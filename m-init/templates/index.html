@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{PROJECT_NAME}</title>
+  <!-- 主题，可选 vue/dark/buble/pure -->
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/docsify@4/lib/themes/vue.css">
+  <!-- mermaid样式 -->
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    window.$docsify = {
+      // 网站左上角名称
+      name: '{PROJECT_NAME}',
+      // 左上角名称跳转地址
+      nameLink: '#/',
+      // 开启左侧侧边栏
+      loadSidebar: true,
+      // 开启顶部导航栏
+      loadNavbar: true,
+      // 侧边栏层级折叠
+      subMaxLevel: 3,
+      // 首页封面关闭
+      coverpage: false,
+      // 搜索插件配置
+      search: {
+        placeholder: '搜索用户故事、设计文档',
+        noData: '没有匹配文档',
+        pathNamespaces: ['/']
+      },
+      // 侧边栏logo图片 (可选)
+      logo: 'assets/logo.png',
+      // 开启代码行号
+      lineNumbers: true,
+      // 路由使用hash模式，防止刷新404
+      routerMode: 'hash',
+
+      // ========== mermaid渲染配置 ==========
+      markdown: {
+        renderer: {
+          code: function(code, lang) {
+            if (lang === 'mermaid') {
+              return `<div class="mermaid">${code.replace(/<\/script>/gi, '<\\/script>')}</div>`
+            }
+            return this.origin.code.apply(this, arguments);
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- docsify本体 -->
+  <script src="//cdn.jsdelivr.net/npm/docsify@4"></script>
+  <!-- 搜索插件 -->
+  <script src="//cdn.jsdelivr.net/npm/docsify-plugin-search@2"></script>
+  <!-- 代码高亮 -->
+  <script src="//cdn.jsdelivr.net/npm/prismjs@1/components/prism-bash.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/prismjs@1/components/prism-json.min.js"></script>
+
+  <!-- mermaid 10 模块化加载 -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs'
+    window.mermaid = mermaid
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'default'
+    })
+  </script>
+
+  <!-- 页面每次加载完成后渲染全部流程图 -->
+  <script>
+    window.$docsify.plugins = [
+      function(hook) {
+        hook.doneEach(function() {
+          mermaid.run({ querySelector: '.mermaid' })
+        })
+      }
+    ]
+  </script>
+</body>
+</html>

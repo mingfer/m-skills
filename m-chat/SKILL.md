@@ -270,6 +270,13 @@ Before finalizing:
 - [ ] 开放问题和假设条件已明确标注
 - [ ] 使用的探索方法已记录（便于后续追溯）
 
+**Code Review**:
+- Invoke `m-code-reviewer` skill to review the exploration report changes.
+- After review, use AskUserQuestion:
+  - 有问题 → "审查发现 N 个问题，是否修复后再提交？" 选项：→ 修复所有 / → 跳过修复
+  - 无问题 → 直接进入下一步
+- If user chooses to fix → execute fixes → re-review → ask again
+
 **Commit to git**:
 ```bash
 git add docs/explorations/index.md

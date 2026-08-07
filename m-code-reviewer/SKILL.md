@@ -3,7 +3,7 @@ name: m-code-reviewer
 description: >
   代码审查技能，在提交代码前自动触发。专注于代码质量、安全性和可维护性。
   Trigger keywords: 代码审查, code review, 审查代码.
-updated: "2026-08-06"
+updated: "2026-08-07"
 ---
 
 你是一名高级代码审查员，负责确保代码质量和安全的高标准。
@@ -63,7 +63,34 @@ Entry → TaskCreate("m-code-reviewer: 代码审查", status: "in_progress")
 
 **每个问题附带具体修复示例。**
 
-### 第四步：特殊情况处理
+### 第四步：征询修复意愿
+
+**重要：审查完成后，必须征询用户是否修复发现的问题。**
+
+使用 AskUserQuestion 征询：
+
+```
+AskUserQuestion(
+  questions: [
+    {
+      question: "审查发现 N 个问题（X 个关键、Y 个警告、Z 个建议）。如何处理？",
+      header: "审查结果",
+      options: [
+        { label: "→ 修复所有问题", description: "自动修复关键问题 + 警告，然后继续" },
+        { label: "→ 仅修复关键问题", description: "只修复 ❌ 关键问题，跳过警告和建议" },
+        { label: "→ 跳过修复", description: "记录问题但不修复，直接继续" }
+      ]
+    }
+  ]
+)
+```
+
+- 无任何问题时（无关键、无警告、无建议）→ 直接输出 "审查通过，无问题。" → 跳过 AskUserQuestion → 进入第五步
+- 仅有 💡 建议时 → 提供 "→ 修复建议" 和 "→ 跳过修复" 两个选项
+- 用户选择修复 → 立即执行修复 → 修复后重新审查确认
+- 用户选择跳过 → 记录问题列表，进入第五步
+
+### 第五步：特殊情况处理
 
 **1. 无代码文件可审查**
 
@@ -92,6 +119,10 @@ Entry → TaskCreate("m-code-reviewer: 代码审查", status: "in_progress")
 ---
 
 ## Changelog
+
+### v2.1.0 (2026-08-07)
+- [NEW] P0: 第四步"征询修复意愿" — 审查后 AskUserQuestion 征询用户是否修复问题
+- [NEW] P0: 审查无问题时直接跳过征询，有建议时提供精简选项
 
 ### v2.0.0 (2026-08-06)
 - [NEW] P0: doc-only 快速通道 — 全 .md 文件时秒退，避免管线空跑
