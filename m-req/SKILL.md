@@ -186,6 +186,13 @@ EnterWorktree(name: "pipeline-<feature-slug>")
 
 **Do this BEFORE proceeding to Layer 0.**
 
+   **⚠️ CRITICAL — Path Isolation Rule:**
+   After `EnterWorktree`, the session working directory changes to the worktree.
+   ALL file operations (Read, Edit, Write, Grep, Glob, Bash) MUST use paths relative
+   to the worktree root — NEVER absolute paths pointing to the original repo. The
+   worktree is a physically separate directory, and using absolute paths from the
+   original repo will write changes there instead, bypassing worktree isolation.
+
 ### Layer 0: Context Loading (MANDATORY before any analysis)
 
 1. If the user's initial request contains technical terms → apply the Reframing rule first.
@@ -489,6 +496,9 @@ When this skill activates, begin with:
 ---
 
 ## Changelog
+
+### v1.7.0 (2026-08-07)
+- [NEW] Worktree Setup: 新增 Path Isolation Rule — EnterWorktree 后强制使用相对路径，禁止用原始 repo 绝对路径
 
 ### v1.6.0 (2026-08-05)
 - [NEW] Handoff: commit 后触发 m-code-reviewer 审查代码

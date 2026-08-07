@@ -59,6 +59,14 @@ Commit 完成 → 保留 worktree → TaskUpdate(id, status: "completed")
    - The exploration report will be committed from within the worktree
 
    **Do this BEFORE proceeding to Phase 1.**
+
+   **⚠️ CRITICAL — Path Isolation Rule:**
+   After `EnterWorktree`, the session working directory changes to the worktree.
+   ALL file operations (Read, Edit, Write, Grep, Glob, Bash) MUST use paths relative
+   to the worktree root — NEVER absolute paths pointing to the original repo. The
+   worktree is a physically separate directory, and using absolute paths from the
+   original repo will write changes there instead, bypassing worktree isolation.
+
 4. Proceed to Phase 1 in the worktree.
 
 ---
@@ -328,6 +336,9 @@ AskUserQuestion(
 ---
 
 ## Changelog
+
+### v1.4.0 (2026-08-07)
+- [NEW] Entry Gate: 新增 Path Isolation Rule — EnterWorktree 后强制使用相对路径，禁止用原始 repo 绝对路径
 
 ### v1.3.0 (2026-08-05)
 - [NEW] commit 后触发 m-code-reviewer 审查代码

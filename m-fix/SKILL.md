@@ -64,6 +64,13 @@ Entry → TaskCreate("m-fix: 快速修复 - <topic>", status: "in_progress")
    EnterWorktree(name: "m-fix-<topic-slug>")
    ```
 
+   **⚠️ CRITICAL — Path Isolation Rule:**
+   After `EnterWorktree`, the session working directory changes to the worktree.
+   ALL file operations (Read, Edit, Write, Grep, Glob, Bash) MUST use paths relative
+   to the worktree root — NEVER absolute paths pointing to the original repo. The
+   worktree is a physically separate directory, and using absolute paths from the
+   original repo will write changes there instead, bypassing worktree isolation.
+
 ---
 
 ## Execution
@@ -144,6 +151,9 @@ After cleanup, reply with this message:
 ---
 
 ## Changelog
+
+### v1.3.0 (2026-08-07)
+- [NEW] Step 3: 新增 Path Isolation Rule — EnterWorktree 后强制使用相对路径，禁止用原始 repo 绝对路径
 
 ### v1.2.0 (2026-08-06)
 - [NEW] Simple 类别新增：UI元素文案及布局调整（文案修改、布局调整、样式微调）
