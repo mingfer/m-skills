@@ -157,6 +157,18 @@ These are **ready to dispatch**. Dispatch them.
 
 ## Phase 4: Dispatch Implementer Sub-Agent
 
+**Dispatch Routing Rule (2026-11-19)**: Dispatch only when the task warrants it.
+**Small task → implement directly in the main session** (skip sub-agent dispatch):
+
+| Condition | Strategy |
+|-----------|----------|
+| 改动 ≤ 100 行 且 集中在 ≤ 2 个文件 且 上下文已在主会话 | **主会话直接实现**（TDD 流程不变，Self-Review 自查替代独立审查） |
+| 大任务 / 多文件 / 需要 fresh-context 独立性 | dispatch implementer sub-agent（本节流程） |
+| 子代理调用失败（内部错误/工具结果丢失） | **不要重试 dispatch**，降级为主会话直接实现，并在报告中注明 |
+
+独立审查（Phase 5）同理：小任务用主会话自查 + 测试全绿替代双子代理审查循环；
+子代理审查通道故障时降级为自查。
+
 For each ready task:
 
 ### TaskUpdate before dispatch
