@@ -36,6 +36,7 @@ Entry → TaskCreate("m-fix: 快速修复 - <topic>", status: "in_progress")
 
 ## Entry Gate
 
+0. **开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐），通过后才继续。
 1. **Judge complexity**: If this is NOT a simple fix → reply:
    "这不是简单修改范畴。建议用 m-chat 先探索，再走完整管线。"
    
@@ -132,17 +133,18 @@ Before committing, invoke `m-code-reviewer` skill to review the changes.
 
 ### Step 5: Merge & Cleanup (m-fix is its own conclusion point)
 
-1. **Exit worktree**:
+1. **生成完整变更说明**: 按 `reference/git-sync.md` 第二节，汇总本次 worktree 分支上的全部提交与改动，生成变更说明（变更清单、改动理由、测试情况、遗留事项），在对话中展示并作为合并提交信息正文。
+2. **Exit worktree**:
    ```
    ExitWorktree(action: "keep")
    ```
 
-2. **Merge to master** (m-fix 是独立终结点，在此合并):
+3. **Merge to master** (m-fix 是独立终结点，在此合并，变更说明并入合并提交信息正文):
    ```bash
    git merge <worktree-branch> -m "Merge <worktree-branch>: <描述>"
    ```
 
-3. **Cleanup**:
+4. **Cleanup**:
    ```bash
    git worktree remove <worktree-path>
    git branch -d <worktree-branch>

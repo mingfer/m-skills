@@ -164,6 +164,8 @@ Only move to the next layer after the user confirms the current branch is fully 
 
 ### Worktree Setup (MANDATORY before Layer 0)
 
+**Step 0 — 开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐），通过后才继续。
+
 After receiving the user's first description of the business problem, ensure an isolated
 git worktree exists for this pipeline session.
 

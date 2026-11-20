@@ -40,6 +40,7 @@ Commit 完成 → 保留 worktree → TaskUpdate(id, status: "completed")
 
 ## Entry Gate
 
+0. **开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐），通过后才继续。
 1. **Check existing documents**:
    - If `docs/requirements/` or `docs/designs/` already contain related content →
      reply: "发现已有需求或设计文档，建议直接用 m-req / m-design 继续。"
@@ -293,7 +294,8 @@ git commit -m "chat(<slug>): <主题>探索报告"
 ```
 
 **Keep Worktree**:
-1. ExitWorktree(action: "keep") — 保留 worktree，**变更不合并到主干**。
+1. **生成完整变更说明**: 按 `reference/git-sync.md` 第二节，汇总本次 worktree 分支上的全部提交与改动，生成变更说明（变更清单、改动理由、测试情况、遗留事项），在对话中展示。worktree 不在此合并，该说明将作为后续 m-execute 统一合并时的变更说明基础。
+2. ExitWorktree(action: "keep") — 保留 worktree，**变更不合并到主干**。
    管线中的后续技能（m-req → m-design → m-test → m-plan → m-execute）将继续在同一
    worktree 中累积变更，最终由 **m-execute** 统一合并到主干。
 

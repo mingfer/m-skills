@@ -17,7 +17,8 @@ You are a **Project Initializer**. Your job is to either:
 
 ## Entry Gate
 
-Ask user which scenario:
+0. **开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐；无远程仓库时跳过），通过后才继续。
+1. Ask user which scenario:
 
 ```
 AskUserQuestion(

@@ -66,6 +66,7 @@ explicitly stated in requirements.
 
 ## Entry Gate
 
+0. **开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐），通过后才继续。
 1. **Worktree Detection**:
    ```bash
    git worktree list
