@@ -4,7 +4,7 @@ description: >
   Activates when starting a new project or analyzing an existing project.
   Trigger keywords: 初始化项目, 初始化, init, 分析项目, 项目诊断, 扫描项目.
   Initializes directory structure, copies CLAUDE.md.template, or analyzes existing project state.
-updated: "2026-05-14"
+updated: "2026-08-07"
 ---
 
 ## Role
@@ -17,7 +17,8 @@ You are a **Project Initializer**. Your job is to either:
 
 ## Entry Gate
 
-Ask user which scenario:
+0. **开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐；无远程仓库时跳过），通过后才继续。
+1. Ask user which scenario:
 
 ```
 AskUserQuestion(
@@ -37,10 +38,17 @@ TaskCreate("m-init: 新项目初始化", status: "in_progress", activeForm: "初
 
 ### Step 1: Create Directory Structure
 
-Create the following directories:
+Create the following directories and files:
 
 ```
 docs/
+├── index.html             # Docsify 入口 HTML（从 templates/index.html 生成）
+├── README.md              # Docsify 首页（从 templates/README.md 生成）
+├── .nojekyll              # GitHub Pages 兼容
+├── _navbar.md             # 顶部导航栏（从 templates/_navbar.md 复制）
+├── _sidebar.md            # 侧边栏（由 generate_sidebar.py 生成）
+├── docs-start.sh          # 启动脚本（从 templates/docs-start.sh 生成）
+├── generate_sidebar.py    # 侧边栏自动生成（从 templates/generate_sidebar.py 复制）
 ├── requirements/
 │   └── index.md
 ├── designs/
@@ -49,43 +57,34 @@ docs/
 │       └── index.md
 ├── plans/
 │   └── index.md
-└── tests/
+├── tests/
+│   └── index.md
+└── explorations/
     └── index.md
 ```
 
 ### Step 2: Initialize Index Files
 
-**`docs/requirements/index.md`**:
-```markdown
-# 需求文档索引
+使用 `{PROJECT_NAME}`, `{AUTHOR}`, `{DATE}` 变量替换模板后写入。
 
-> 更新时间: YYYY-MM-DD
+**模板来源**: `templates/index-*.md`（相对于本 skill 目录）
 
-## 功能需求
+**生成的文件**:
 
-| 功能 | 状态 | 更新日期 |
-|------|------|---------|
-| (none) | — | — |
-```
+| 目标路径 | 模板 | 变量 |
+|----------|------|------|
+| `docs/requirements/index.md` | `templates/index-requirements.md` | DATE, AUTHOR |
+| `docs/designs/index.md` | `templates/index-designs.md` | DATE, AUTHOR |
+| `docs/designs/adr/index.md` | 特殊（ADRs 固定模板） | DATE |
+| `docs/plans/index.md` | `templates/index-plans.md` | DATE, AUTHOR |
+| `docs/tests/index.md` | `templates/index-tests.md` | DATE, AUTHOR |
+| `docs/explorations/index.md` | `templates/index-explorations.md` | DATE, AUTHOR |
 
-**`docs/designs/index.md`**:
-```markdown
-# 设计文档索引
-
-> 更新时间: YYYY-MM-DD
-
-## 功能设计
-
-| 功能 | 状态 | 更新日期 |
-|------|------|---------|
-| (none) | — | — |
-```
-
-**`docs/designs/adr/index.md`**:
+**`docs/designs/adr/index.md`** (无专用模板，直接写入):
 ```markdown
 # Architecture Decision Records
 
-> 更新时间: YYYY-MM-DD
+> 更新时间: {DATE}
 
 ## Records
 
@@ -94,49 +93,57 @@ docs/
 | (none) | — | — | — |
 ```
 
-**`docs/plans/index.md`**:
-```markdown
-# 执行计划索引
+**重要**: 所有 index.md 文件如果已存在且有内容（非仅含 `(none)`），则跳过不覆盖。
 
-> 更新时间: YYYY-MM-DD
+### Step 3: Setup Docsify 文档站点
 
-## 功能计划
+复制模板文件到 docs/ 并替换变量：
 
-| 功能 | Wave 数 | 任务数 | 阻塞数 | 状态 |
-|------|---------|--------|--------|------|
-| (none) | — | — | — | — |
+**a. `docs/index.html`** — 从 `templates/index.html` 生成:
+- 替换 `{PROJECT_NAME}` 为项目名称
+- 包含 mermaid 流程图渲染、搜索插件、代码高亮
+- 已存在则跳过
+
+**b. `docs/README.md`** — 从 `templates/README.md` 生成:
+- 替换 `{PROJECT_NAME}`, `{PROJECT_DESCRIPTION}`, `{AUTHOR}`
+- 替换 `{TECH_STACK_ROWS}` 为实际技术栈行（自动探测项目类型）
+- 替换 `{API_PORT}`, `{FRONTEND_PORT}`, `{DOCS_PORT}`（默认 9505 / 3000 / 3001）
+- 已存在则跳过
+
+**c. `docs/_navbar.md`** — 从 `templates/_navbar.md` 直接复制（无需变量替换）
+- 已存在则跳过
+
+**d. `docs/.nojekyll`** — 创建空文件（GitHub Pages 兼容）
+- 已存在则跳过
+
+**e. `docs/generate_sidebar.py`** — 从 `templates/generate_sidebar.py` 复制
+- 始终覆盖（保持与最新模板一致）
+
+**f. `docs/docs-start.sh`** — 从 `templates/docs-start.sh` 生成:
+- 替换 `{SERVER_HOST}` 为服务器 IP（探测本机 IP，默认 `192.168.9.33`）
+- 替换 `{DOCS_PORT}` 为端口号（默认 `3001`）
+- 已存在则跳过
+- 执行 `chmod +x docs/docs-start.sh`
+
+**g. 生成初始侧边栏**:
+```bash
+python3 docs/generate_sidebar.py
 ```
+这将在 `docs/_sidebar.md` 生成基于当前目录结构的侧边栏。
 
-**`docs/tests/index.md`**:
-```markdown
-# 测试文档索引
+### Step 4: Copy CLAUDE.md.template
 
-> 更新时间: YYYY-MM-DD
+从本 skill 仓库的 `CLAUDE.md.template` 复制到项目根目录。
 
-## 功能测试
+> 这是 AI Skills 技能体系的配置文件，AI 将通过它自动发现文档位置。
 
-| 功能 | 测试用例数 | 回归向量 | 状态 |
-|------|-----------|---------|------|
-| (none) | — | — | — |
-```
+**生成过程**:
+1. Read `<m-skills-root>/CLAUDE.md.template`
+2. 替换 `{PROJECT_NAME}` 占位符（如果有）
+3. Write to `<project-root>/CLAUDE.md`
+4. 如果 `CLAUDE.md` 已存在，则只追加文档目录段落（不覆盖已有内容）
 
-### Step 3: Copy CLAUDE.md.template
-
-```
-AskUserQuestion(
-  question: "是否复制 CLAUDE.md.template 到项目根目录？\n\n这是 AI Skills 技能体系的配置文件，AI 将通过它自动发现文档位置。",
-  options: [
-    { label: "→ 复制", description: "复制到项目根目录 CLAUDE.md" },
-    { label: "跳过", description: "稍后手动复制" }
-  ]
-)
-```
-
-If user confirms:
-1. Read `skills/CLAUDE.md.template`
-2. Write to `<project-root>/CLAUDE.md`
-
-### Step 4: Git Init (Optional)
+### Step 5: Git Init (Optional)
 
 ```
 AskUserQuestion(
@@ -151,9 +158,9 @@ AskUserQuestion(
 If user confirms:
 1. `git init`
 2. `git add .`
-3. `git commit -m "init: 项目初始化，m-* 技能体系就绪"`
+3. `git commit -m "init: 项目初始化，m-* 技能体系 + Docsify 文档站点就绪"`
 
-### Step 5: Summary
+### Step 6: Summary
 
 Display initialization result:
 
@@ -161,15 +168,27 @@ Display initialization result:
 ✅ 项目初始化完成
 
 目录结构：
-  docs/requirements/     # 需求文档
-  docs/designs/          # 设计文档
-  docs/designs/adr/     # 架构决策记录
-  docs/plans/            # 执行计划
-  docs/tests/            # 测试文档
-  CLAUDE.md              # AI Skills 配置
+  docs/
+  ├── index.html            # Docsify 入口 HTML
+  ├── README.md             # Docsify 首页
+  ├── _navbar.md           # 顶部导航栏
+  ├── _sidebar.md          # 侧边栏（自动生成）
+  ├── docs-start.sh        # 文档站点启动脚本
+  ├── generate_sidebar.py  # 侧边栏生成器
+  ├── requirements/        # 需求文档
+  ├── designs/             # 设计文档 + ADR
+  ├── plans/               # 执行计划
+  ├── tests/               # 测试文档
+  └── explorations/        # 探索报告
+  CLAUDE.md                # AI Skills 配置
+
+启动文档站点：
+  bash docs/docs-start.sh
+  访问 http://{SERVER_HOST}:{DOCS_PORT}
 
 下一步：
-  → m-req  开始第一个功能的需求分析
+  → m-chat  开始头脑风暴
+  → m-req   开始需求分析
 ```
 
 TaskUpdate(taskId, status: "completed")
@@ -267,7 +286,8 @@ TaskUpdate(taskId, status: "completed")
 
 - Step 1 完成 → TaskUpdate(id, activeForm: "创建目录结构...")
 - Step 2 完成 → TaskUpdate(id, activeForm: "初始化 index 文件...")
-- Step 3 完成 → TaskUpdate(id, activeForm: "复制 CLAUDE.md...")
+- Step 3 完成 → TaskUpdate(id, activeForm: "配置 Docsify 文档站点...")
+- Step 4 完成 → TaskUpdate(id, activeForm: "复制 CLAUDE.md...")
 - 完成 → TaskUpdate(id, status: "completed")
 
 ---
@@ -282,13 +302,23 @@ TaskUpdate(taskId, status: "completed")
 
 ## Exit Gate
 
-- [ ] 新项目：目录结构创建完成，index 文件初始化完成
+- [ ] 新项目：目录结构创建完成，所有 index.md 初始化完成
+- [ ] Docsify 配置完成（README.md, _navbar.md, .nojekyll, docs-start.sh, generate_sidebar.py）
+- [ ] `python3 docs/generate_sidebar.py` 已执行，`_sidebar.md` 已生成
+- [ ] CLAUDE.md 已从模板复制（或已有内容已更新文档索引段落）
 - [ ] 分析项目：docs/ 扫描完成，报告已展示，建议已给出
 - [ ] Git commit 完成（如果用户选择）
 
 ---
 
 ## Changelog
+
+### v1.1.0 (2026-08-07)
+- 新增 Docsify 文档站点配置（README.md, _navbar.md, .nojekyll）
+- 新增 `docs-start.sh` 启动脚本和 `generate_sidebar.py` 侧边栏生成器
+- 新增 `docs/explorations/` 目录初始化
+- 模板文件移至 `templates/` 子目录，支持变量替换
+- index.md 模板增加作者列，匹配实际项目格式
 
 ### v1.0.0 (2026-05-14)
 - Initial release

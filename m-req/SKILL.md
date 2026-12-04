@@ -164,6 +164,8 @@ Only move to the next layer after the user confirms the current branch is fully 
 
 ### Worktree Setup (MANDATORY before Layer 0)
 
+**Step 0 — 开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐），通过后才继续。
+
 After receiving the user's first description of the business problem, ensure an isolated
 git worktree exists for this pipeline session.
 
@@ -185,6 +187,13 @@ EnterWorktree(name: "pipeline-<feature-slug>")
 - **The worktree persists across the entire pipeline** — do NOT merge or remove it here
 
 **Do this BEFORE proceeding to Layer 0.**
+
+   **⚠️ CRITICAL — Path Isolation Rule:**
+   After `EnterWorktree`, the session working directory changes to the worktree.
+   ALL file operations (Read, Edit, Write, Grep, Glob, Bash) MUST use paths relative
+   to the worktree root — NEVER absolute paths pointing to the original repo. The
+   worktree is a physically separate directory, and using absolute paths from the
+   original repo will write changes there instead, bypassing worktree isolation.
 
 ### Layer 0: Context Loading (MANDATORY before any analysis)
 
@@ -398,7 +407,14 @@ If ANY condition is not met, return to the appropriate layer and continue probin
 
 After requirements document is written and confirmed:
 
-1. **Commit to git**:
+1. **Code Review**:
+   - Invoke `m-code-reviewer` skill to review the requirement document changes.
+   - After review, use AskUserQuestion:
+     - 有问题 → "审查发现 N 个问题，是否修复后再提交？" 选项：→ 修复所有 / → 跳过修复
+     - 无问题 → 直接进入下一步
+   - If user chooses to fix → execute fixes → re-review → ask again
+
+2. **Commit to git**:
    ```
    git add docs/requirements/<name>.md
    git add docs/requirements/index.md
@@ -482,6 +498,9 @@ When this skill activates, begin with:
 ---
 
 ## Changelog
+
+### v1.7.0 (2026-08-07)
+- [NEW] Worktree Setup: 新增 Path Isolation Rule — EnterWorktree 后强制使用相对路径，禁止用原始 repo 绝对路径
 
 ### v1.6.0 (2026-08-05)
 - [NEW] Handoff: commit 后触发 m-code-reviewer 审查代码

@@ -7,7 +7,7 @@ description: >
   改文案, 调布局, 改样式, 改UI, 界面调整.
   NOT for: new features (use m-chat), complex refactoring (use m-chat),
   unclear requirements (use m-chat).
-updated: "2026-08-05"
+updated: "2026-08-26"
 ---
 
 ## Role
@@ -28,6 +28,7 @@ Use `TaskCreate` / `TaskUpdate` to show progress:
 Entry → TaskCreate("m-fix: 快速修复 - <topic>", status: "in_progress")
 理解完成 → EnterWorktree（创建新 worktree）
 修复完成 → m-code-reviewer（代码审查）
+审查通过 → 同步文档（需求/设计/测试用例）
 合并+清理 完成 → TaskUpdate(id, status: "completed")
 ```
 
@@ -35,6 +36,7 @@ Entry → TaskCreate("m-fix: 快速修复 - <topic>", status: "in_progress")
 
 ## Entry Gate
 
+0. **开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐），通过后才继续。
 1. **Judge complexity**: If this is NOT a simple fix → reply:
    "这不是简单修改范畴。建议用 m-chat 先探索，再走完整管线。"
    
@@ -64,6 +66,13 @@ Entry → TaskCreate("m-fix: 快速修复 - <topic>", status: "in_progress")
    EnterWorktree(name: "m-fix-<topic-slug>")
    ```
 
+   **⚠️ CRITICAL — Path Isolation Rule:**
+   After `EnterWorktree`, the session working directory changes to the worktree.
+   ALL file operations (Read, Edit, Write, Grep, Glob, Bash) MUST use paths relative
+   to the worktree root — NEVER absolute paths pointing to the original repo. The
+   worktree is a physically separate directory, and using absolute paths from the
+   original repo will write changes there instead, bypassing worktree isolation.
+
 ---
 
 ## Execution
@@ -85,23 +94,52 @@ Entry → TaskCreate("m-fix: 快速修复 - <topic>", status: "in_progress")
 
 Before committing, invoke `m-code-reviewer` skill to review the changes.
 
-- If review passes → proceed to Step 4
-- If review finds issues → fix them, re-review. **Do not commit until review passes.**
+- After review, use AskUserQuestion to ask whether to fix issues:
+  - 有 ❌ 关键问题或 ⚠️ 警告 → "审查发现 N 个问题，是否修复后再提交？" 选项：→ 修复所有 / → 仅修复关键 / → 跳过修复
+  - 无问题 → "审查通过，是否提交？" 选项：→ 提交 / → 取消
+- If user chooses to fix → execute fixes → re-review → ask again
+- If review passes (no issues or user skips) → proceed to Step 4
 
-### Step 4: Commit & Cleanup (m-fix is its own conclusion point)
+### Step 4: Commit & 同步文档（合并前）
 
-1. **Commit**:
+审查通过后，先提交代码，再同步项目文档，保持文档与代码一致：
+
+1. **Commit 代码**：
    ```
    git add <changed files>
    git commit -m "fix(<scope>): <简要描述>"
    ```
 
+2. **定位文档**（按 CLAUDE.md.template 目录布局）：
+   - `docs/requirements/<feature>.md` — 需求文档
+   - `docs/designs/<feature>.md` — 设计文档
+   - `docs/tests/features/<feature>/test-cases/` — 测试用例
+
+3. **更新受影响内容**（只改受影响章节，不重写整篇）：
+
+   | 变更类型 | 需更新文档 |
+   |---------|-----------|
+   | 接口字段增删改 | 需求 + 设计 |
+   | UI 文案/布局调整 | 需求 |
+   | Bug 修复 | 测试用例（新增回归用例或更新预期结果） |
+
+   - 若相关文档不存在 → 跳过并说明（m-fix 不新建文档）
+
+4. **提交文档**：
+   ```
+   git add docs/
+   git commit -m "docs(<scope>): 同步需求/设计/测试文档（<修复描述>）"
+   ```
+
+### Step 5: Merge & Cleanup (m-fix is its own conclusion point)
+
+1. **生成完整变更说明**: 按 `reference/git-sync.md` 第二节，汇总本次 worktree 分支上的全部提交与改动，生成变更说明（变更清单、改动理由、测试情况、遗留事项），在对话中展示并作为合并提交信息正文。
 2. **Exit worktree**:
    ```
    ExitWorktree(action: "keep")
    ```
 
-3. **Merge to master** (m-fix 是独立终结点，在此合并):
+3. **Merge to master** (m-fix 是独立终结点，在此合并，变更说明并入合并提交信息正文):
    ```bash
    git merge <worktree-branch> -m "Merge <worktree-branch>: <描述>"
    ```
@@ -133,7 +171,7 @@ After cleanup, reply with this message:
 
 | 技能 | 场景 | 流程 |
 |------|------|------|
-| **m-fix** | 简单 bug、字段增加、UI调整 | EnterWorktree → 改 → commit → code-reviewer → 合并+清理 |
+| **m-fix** | 简单 bug、字段增加、UI调整 | EnterWorktree → 改 → code-reviewer → commit → 同步文档 → 合并+清理 |
 | **m-chat** | 模糊想法、方案探索 | EnterWorktree → 探索 → 报告 |
 | **m-req** | 明确新功能 | EnterWorktree → 5层需求分析 → 文档 |
 | **m-execute** | 已确认计划 | 分发子代理 → review循环 → commit |
@@ -141,6 +179,12 @@ After cleanup, reply with this message:
 ---
 
 ## Changelog
+
+### v1.4.0 (2026-08-26)
+- [NEW] Step 4: 新增文档同步步骤 — 审查通过后、合并前，更新需求/设计/测试用例文档并单独提交
+
+### v1.3.0 (2026-08-07)
+- [NEW] Step 3: 新增 Path Isolation Rule — EnterWorktree 后强制使用相对路径，禁止用原始 repo 绝对路径
 
 ### v1.2.0 (2026-08-06)
 - [NEW] Simple 类别新增：UI元素文案及布局调整（文案修改、布局调整、样式微调）

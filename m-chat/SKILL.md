@@ -40,6 +40,7 @@ Commit 完成 → 保留 worktree → TaskUpdate(id, status: "completed")
 
 ## Entry Gate
 
+0. **开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐），通过后才继续。
 1. **Check existing documents**:
    - If `docs/requirements/` or `docs/designs/` already contain related content →
      reply: "发现已有需求或设计文档，建议直接用 m-req / m-design 继续。"
@@ -59,6 +60,14 @@ Commit 完成 → 保留 worktree → TaskUpdate(id, status: "completed")
    - The exploration report will be committed from within the worktree
 
    **Do this BEFORE proceeding to Phase 1.**
+
+   **⚠️ CRITICAL — Path Isolation Rule:**
+   After `EnterWorktree`, the session working directory changes to the worktree.
+   ALL file operations (Read, Edit, Write, Grep, Glob, Bash) MUST use paths relative
+   to the worktree root — NEVER absolute paths pointing to the original repo. The
+   worktree is a physically separate directory, and using absolute paths from the
+   original repo will write changes there instead, bypassing worktree isolation.
+
 4. Proceed to Phase 1 in the worktree.
 
 ---
@@ -270,6 +279,13 @@ Before finalizing:
 - [ ] 开放问题和假设条件已明确标注
 - [ ] 使用的探索方法已记录（便于后续追溯）
 
+**Code Review**:
+- Invoke `m-code-reviewer` skill to review the exploration report changes.
+- After review, use AskUserQuestion:
+  - 有问题 → "审查发现 N 个问题，是否修复后再提交？" 选项：→ 修复所有 / → 跳过修复
+  - 无问题 → 直接进入下一步
+- If user chooses to fix → execute fixes → re-review → ask again
+
 **Commit to git**:
 ```bash
 git add docs/explorations/index.md
@@ -278,7 +294,8 @@ git commit -m "chat(<slug>): <主题>探索报告"
 ```
 
 **Keep Worktree**:
-1. ExitWorktree(action: "keep") — 保留 worktree，**变更不合并到主干**。
+1. **生成完整变更说明**: 按 `reference/git-sync.md` 第二节，汇总本次 worktree 分支上的全部提交与改动，生成变更说明（变更清单、改动理由、测试情况、遗留事项），在对话中展示。worktree 不在此合并，该说明将作为后续 m-execute 统一合并时的变更说明基础。
+2. ExitWorktree(action: "keep") — 保留 worktree，**变更不合并到主干**。
    管线中的后续技能（m-req → m-design → m-test → m-plan → m-execute）将继续在同一
    worktree 中累积变更，最终由 **m-execute** 统一合并到主干。
 
@@ -321,6 +338,9 @@ AskUserQuestion(
 ---
 
 ## Changelog
+
+### v1.4.0 (2026-08-07)
+- [NEW] Entry Gate: 新增 Path Isolation Rule — EnterWorktree 后强制使用相对路径，禁止用原始 repo 绝对路径
 
 ### v1.3.0 (2026-08-05)
 - [NEW] commit 后触发 m-code-reviewer 审查代码

@@ -43,6 +43,7 @@ TaskList is the single source of truth for in-session progress.
 
 ## Entry Gate
 
+0. **开发前同步**: 按 `reference/git-sync.md` 第一节执行同步检查（脏工作区/分叉停下提醒，仅 fast-forward 对齐），通过后才继续。
 1. **Worktree Detection**:
    ```bash
    git worktree list
@@ -156,6 +157,18 @@ These are **ready to dispatch**. Dispatch them.
 ---
 
 ## Phase 4: Dispatch Implementer Sub-Agent
+
+**Dispatch Routing Rule (2026-11-19)**: Dispatch only when the task warrants it.
+**Small task → implement directly in the main session** (skip sub-agent dispatch):
+
+| Condition | Strategy |
+|-----------|----------|
+| 改动 ≤ 100 行 且 集中在 ≤ 2 个文件 且 上下文已在主会话 | **主会话直接实现**（TDD 流程不变，Self-Review 自查替代独立审查） |
+| 大任务 / 多文件 / 需要 fresh-context 独立性 | dispatch implementer sub-agent（本节流程） |
+| 子代理调用失败（内部错误/工具结果丢失） | **不要重试 dispatch**，降级为主会话直接实现，并在报告中注明 |
+
+独立审查（Phase 5）同理：小任务用主会话自查 + 测试全绿替代双子代理审查循环；
+子代理审查通道故障时降级为自查。
 
 For each ready task:
 
@@ -440,13 +453,17 @@ git commit -m "[EXEC DONE] execute(<feature>): T-001~T-00N — DONE:N FAILED:N B
 
 **Code Review** (管线终结点 — 审查所有累积代码变更):
 - Before merging, invoke `m-code-reviewer` skill to review all accumulated code changes.
-- If review passes → proceed to merge.
-- If review finds issues → fix them, then re-review. **Do not merge until review passes.**
+- After review, use AskUserQuestion to ask whether to fix issues:
+  - 有 ❌ 关键问题或 ⚠️ 警告 → "审查发现 N 个问题，是否修复后再合并？" 选项：→ 修复所有 / → 仅修复关键 / → 跳过修复
+  - 无问题 → "审查通过，是否合并到主干？" 选项：→ 合并 / → 取消
+- If user chooses to fix → execute fixes → re-review → ask again
+- If review passes (no issues or user skips) → proceed to merge.
 
 **Merge & Cleanup** (管线终结点 — 所有累积变更在此合并到主干):
 
-1. ExitWorktree(action: "keep") — 退出 worktree，回到主工作目录
-2. Merge the worktree branch into the current branch:
+1. **生成完整变更说明**: 按 `reference/git-sync.md` 第二节，汇总本次从 worktree 分支创建点以来的全部提交与改动，生成变更说明（变更清单、改动理由、测试情况、遗留事项），在对话中展示并作为合并提交信息正文。
+2. ExitWorktree(action: "keep") — 退出 worktree，回到主工作目录
+3. Merge the worktree branch into the current branch (变更说明并入合并提交信息正文):
    ```bash
    git merge $WORKTREE_BRANCH -m "Merge $WORKTREE_BRANCH: <feature> 完整实现"
    git worktree remove $WORKTREE_PATH
